@@ -204,6 +204,41 @@ class _ClassCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (classItem.professor != null && classItem.professor!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.person_outline, size: 17),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          classItem.professor!,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if ((classItem.professorOffice != null && classItem.professorOffice!.isNotEmpty) ||
+                      (classItem.professorEmail != null && classItem.professorEmail!.isNotEmpty))
+                    Padding(
+                      padding: const EdgeInsets.only(left: 21, top: 2),
+                      child: Text(
+                        [
+                          if (classItem.professorOffice != null && classItem.professorOffice!.isNotEmpty)
+                            classItem.professorOffice!,
+                          if (classItem.professorEmail != null && classItem.professorEmail!.isNotEmpty)
+                            classItem.professorEmail!,
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

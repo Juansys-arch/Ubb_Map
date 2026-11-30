@@ -69,4 +69,19 @@ class ApiService {
       return [];
     }
   }
+
+  Future<List<Map<String, dynamic>>> getProfessors(String campus) async {
+    try {
+      final data = await get('/professors/$campus');
+      if (data is! List) {
+        return [];
+      }
+      return data
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
 }

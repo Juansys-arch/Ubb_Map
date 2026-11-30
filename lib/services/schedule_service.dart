@@ -94,6 +94,11 @@ class ScheduleService {
     }
 
     final campus = _text(data['campus'] ?? data['sede']);
+    final professor = _text(data['professor'] ?? data['profesor'] ?? data['docente']);
+    final professorEmail = _text(data['professorEmail'] ?? data['emailProfesor'] ?? data['correoDocente']);
+    final professorOffice = _text(data['professorOffice'] ?? data['oficinaProfesor'] ?? data['oficina']);
+    final professorHours = _text(data['professorHours'] ?? data['horarioAtencion'] ?? data['officeHours']);
+
     return ClassSchedule(
       day: _dayName(data['day'] ?? data['dia']),
       subject: _text(data['subject'] ?? data['asignatura'] ?? data['ramo']),
@@ -107,6 +112,10 @@ class ScheduleService {
       mapRoute: _text(data['mapRoute']).isEmpty
           ? _mapRoute(campus)
           : _text(data['mapRoute']),
+      professor: professor.isNotEmpty ? professor : null,
+      professorEmail: professorEmail.isNotEmpty ? professorEmail : null,
+      professorOffice: professorOffice.isNotEmpty ? professorOffice : null,
+      professorHours: professorHours.isNotEmpty ? professorHours : null,
     );
   }
 

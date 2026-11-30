@@ -4,18 +4,17 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User, Place, Event, Schedule, Service } = require('./models');
+const { User, Place, Event, Schedule, Service, Professor } = require('./models');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Conexión a MongoDB Atlas
 // Conexión a MongoDB
 const mongoUri = process.env.MONGO_URI || "mongodb://root:example@mongo:27017/ubbmap_db?authSource=admin";
 
 mongoose.connect(mongoUri)
-  .then(() => console.log('>>> Conectado exitosamente a MongoDB local (Docker)'))
+  .then(() => console.log('>>> Conectado exitosamente a MongoDB'))
   .catch(err => console.error('>>> Error de conexion a MongoDB:', err));
 
 // Middleware de verificación de Token JWT
@@ -182,6 +181,29 @@ app.get('/api/services/:campus', async (req, res) => {
     console.log(`>>> [GET /api/services/${req.params.campus}] Servicios encontrados: ${services.length}`);
     res.json(services);
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Obtener profesores de Concepción (profesores_ccp)
+app.get('/api/professors/ccp', async (req, res) => {
+  try {
+    const professors = await Professor.find();
+    console.log(`>>> [GET /api/professors/ccp] Profesores encontrados: ${professors.length}`);
+    res.json(professors);
+  } catch (err) {
+    console.error('>>> Error en /api/professors/ccp:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/professors/:campus', async (req, res) => {
+  try {
+    const professors = await Professor.find();
+    console.log(`>>> [GET /api/professors/${req.params.campus}] Profesores encontrados: ${professors.length}`);
+    res.json(professors);
+  } catch (err) {
+    console.error(`>>> Error en /api/professors/${req.params.campus}:`, err);
     res.status(500).json({ error: err.message });
   }
 });

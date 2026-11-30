@@ -11,6 +11,10 @@ class ClassSchedule {
   final TimeOfDay end;
   final Color color;
   final String mapRoute;
+  final String? professor;
+  final String? professorEmail;
+  final String? professorOffice;
+  final String? professorHours;
 
   const ClassSchedule({
     required this.day,
@@ -23,5 +27,9 @@ class ClassSchedule {
     required this.end,
     required this.color,
     required this.mapRoute,
+    this.professor,
+    this.professorEmail,
+    this.professorOffice,
+    this.professorHours,
   });
 }
