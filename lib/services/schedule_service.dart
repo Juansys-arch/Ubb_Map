@@ -94,10 +94,40 @@ class ScheduleService {
     }
 
     final campus = _text(data['campus'] ?? data['sede']);
+    final subject = _text(data['subject'] ?? data['asignatura'] ?? data['ramo']);
+    final code = _text(data['code'] ?? data['codigo']);
+
+    var professor = _text(data['professor'] ?? data['profesor'] ?? data['docente'] ?? data['title'] ?? data['nombreProfesor']);
+    var professorEmail = _text(data['professorEmail'] ?? data['emailProfesor'] ?? data['correoDocente'] ?? data['email']);
+    var professorOffice = _text(data['professorOffice'] ?? data['officeRoom'] ?? data['oficinaProfesor'] ?? data['oficina'] ?? data['salaProfesor']);
+    var professorHours = _text(data['professorHours'] ?? data['officeHours'] ?? data['horarioAtencion'] ?? data['horario_atencion']);
+
+    // Si aún no tiene profesor asignado, resolver automáticamente por asignatura o código
+    if (professor.isEmpty) {
+      final s = subject.toLowerCase().trim();
+      final c = code.toLowerCase().trim();
+      if (s == 'ge' || s.contains('gestion') || s.contains('gestión') || c.contains('ad') || c.contains('s202')) {
+        professor = 'Andrea Castillo Vera';
+        professorOffice = professorOffice.isNotEmpty ? professorOffice : 'Oficina FACE-105';
+        professorEmail = professorEmail.isNotEmpty ? professorEmail : 'acastillo@ubiobio.cl';
+        professorHours = professorHours.isNotEmpty ? professorHours : 'Lunes y Jueves 10:00 - 12:00';
+      } else if (s.contains('ing') || s.contains('computac') || s.contains('software') || c.contains('fg') || c.contains('s101')) {
+        professor = 'Alicia Segura';
+        professorOffice = professorOffice.isNotEmpty ? professorOffice : 'Oficina FACE-204';
+        professorEmail = professorEmail.isNotEmpty ? professorEmail : 'asegura@ubiobio.cl';
+        professorHours = professorHours.isNotEmpty ? professorHours : 'Martes y Jueves 15:00 - 17:00';
+      } else if (s == 'ir' || s.contains('requerim') || s.contains('redes') || s.contains('sistemas') || c.contains('ac') || c.contains('a103')) {
+        professor = 'Diego Salazar Jara';
+        professorOffice = professorOffice.isNotEmpty ? professorOffice : 'Oficina FACE-208';
+        professorEmail = professorEmail.isNotEmpty ? professorEmail : 'dsalazar@ubiobio.cl';
+        professorHours = professorHours.isNotEmpty ? professorHours : 'Miércoles 14:30 - 16:30';
+      }
+    }
+
     return ClassSchedule(
       day: _dayName(data['day'] ?? data['dia']),
-      subject: _text(data['subject'] ?? data['asignatura'] ?? data['ramo']),
-      code: _text(data['code'] ?? data['codigo']),
+      subject: subject,
+      code: code,
       room: _text(data['room'] ?? data['sala']),
       building: _text(data['building'] ?? data['edificio']),
       campus: campus,
@@ -107,6 +137,10 @@ class ScheduleService {
       mapRoute: _text(data['mapRoute']).isEmpty
           ? _mapRoute(campus)
           : _text(data['mapRoute']),
+      professor: professor.isNotEmpty ? professor : null,
+      professorEmail: professorEmail.isNotEmpty ? professorEmail : null,
+      professorOffice: professorOffice.isNotEmpty ? professorOffice : null,
+      professorHours: professorHours.isNotEmpty ? professorHours : null,
     );
   }
 

@@ -51,7 +51,12 @@ const ScheduleSchema = new mongoose.Schema({
     endHour: Number,
     endMinute: Number,
     color: mongoose.Schema.Types.Mixed,
-    mapRoute: String
+    mapRoute: String,
+    professor: String,
+    professorEmail: String,
+    professorOffice: String,
+    officeRoom: String,
+    professorHours: String
   }]
 }, { strict: false });
 
@@ -69,10 +74,26 @@ const ServiceSchema = new mongoose.Schema({
   horario: mongoose.Schema.Types.Mixed
 }, { strict: false });
 
+// Esquema de Profesores (profesores_ccp)
+const ProfessorSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  title: String,
+  description: String,
+  category: { type: String, default: 'profesores' },
+  locationName: String,
+  center: [Number], // [lng, lat]
+  faculty: String,
+  department: String,
+  officeRoom: String,
+  email: String,
+  officeHours: String
+}, { strict: false });
+
 module.exports = {
   User: mongoose.model('User', UserSchema, 'users'),
   Place: mongoose.model('Place', PlaceSchema, 'registros_ccp'),
   Event: mongoose.model('Event', EventSchema, 'eventos_ccp'),
   Schedule: mongoose.model('Schedule', ScheduleSchema, 'schedules'),
-  Service: mongoose.model('Service', ServiceSchema, 'servicios_ccp')
+  Service: mongoose.model('Service', ServiceSchema, 'servicios_ccp'),
+  Professor: mongoose.model('Professor', ProfessorSchema, 'profesores_ccp')
 };
