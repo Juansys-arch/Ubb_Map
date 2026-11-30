@@ -16,6 +16,8 @@ class ClassSchedule {
   final String? professorOffice;
   final String? professorHours;
 
+  String? get officeRoom => professorOffice;
+
   const ClassSchedule({
     required this.day,
     required this.subject,

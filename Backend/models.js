@@ -55,6 +55,7 @@ const ScheduleSchema = new mongoose.Schema({
     professor: String,
     professorEmail: String,
     professorOffice: String,
+    officeRoom: String,
     professorHours: String
   }]
 }, { strict: false });

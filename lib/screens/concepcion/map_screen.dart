@@ -116,7 +116,7 @@ class _MapScreenState extends State<MapScreen> {
               currentLocation, widget.building!);
         }
 
-        if (places.isNotEmpty) {
+        if (places.isNotEmpty && places.first.center.length >= 2) {
           destinationPoint =
               LatLng(places.first.center[1], places.first.center[0]);
         }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ubb/models/campus_event.dart';
 import 'package:ubb/models/campus_service.dart';
+import 'package:ubb/models/professor.dart';
 import 'package:ubb/services/campus_info_service.dart';
 import 'package:ubb/themes/colors_theme.dart';
 
@@ -22,7 +23,7 @@ class _CampusInfoScreenState extends State<CampusInfoScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _data = CampusInfoService().fetch();
   }
 
@@ -46,6 +47,7 @@ class _CampusInfoScreenState extends State<CampusInfoScreen>
           tabs: const [
             Tab(icon: Icon(Icons.event), text: 'Eventos'),
             Tab(icon: Icon(Icons.storefront), text: 'Servicios'),
+            Tab(icon: Icon(Icons.school), text: 'Profesores'),
           ],
         ),
       ),
@@ -82,6 +84,7 @@ class _CampusInfoScreenState extends State<CampusInfoScreen>
                 onNavigateToMap: widget.onNavigateToMap,
               ),
               _ServicesList(services: data.services),
+              _ProfessorsList(professors: data.professors),
             ],
           );
         },
@@ -242,6 +245,152 @@ class _ServicesList extends StatelessWidget {
                 style: TextStyle(
                     color: color, fontSize: 12, fontWeight: FontWeight.w700),
               ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProfessorsList extends StatelessWidget {
+  final List<Professor> professors;
+
+  const _ProfessorsList({required this.professors});
+
+  @override
+  Widget build(BuildContext context) {
+    if (professors.isEmpty) {
+      return const Center(child: Text('No hay profesores registrados'));
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(12),
+      itemCount: professors.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, index) {
+        final prof = professors[index];
+        final hasOffice = prof.officeRoom.isNotEmpty;
+        final hasHours = prof.officeHours.isNotEmpty;
+        final hasEmail = prof.email.isNotEmpty;
+
+        return Card(
+          margin: EdgeInsets.zero,
+          elevation: 1,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                  child: const Icon(Icons.person,
+                      color: AppColors.primary, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        prof.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (prof.department.isNotEmpty ||
+                          prof.faculty.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          prof.department.isNotEmpty
+                              ? prof.department
+                              : prof.faculty,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      if (hasOffice) ...[
+                        Row(
+                          children: [
+                            const Icon(Icons.meeting_room_outlined,
+                                size: 16, color: AppColors.primary),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                prof.officeRoom,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (prof.locationName.isNotEmpty &&
+                            prof.locationName != prof.officeRoom) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(left: 21, top: 1),
+                            child: Text(
+                              prof.locationName,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                      if (hasHours) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(Icons.schedule,
+                                size: 15, color: Colors.grey.shade600),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                'Atención: ${prof.officeHours}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (hasEmail) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(Icons.email_outlined,
+                                size: 15, color: Colors.grey.shade600),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                prof.email,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         );

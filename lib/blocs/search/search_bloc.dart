@@ -54,7 +54,36 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   Future<List<Feature>> loadPlacesFromJsonCCP() async {
     try {
       final places = await apiService.getPlaces('ccp');
-      return places.map(Feature.fromMap).toList();
+      final featureList = places.map(Feature.fromMap).toList();
+
+      try {
+        final profs = await apiService.getProfessors('ccp');
+        for (final p in profs) {
+          final center = (p['center'] is List && (p['center'] as List).isNotEmpty)
+              ? List<double>.from((p['center'] as List).map((e) => (e as num).toDouble()))
+              : const <double>[];
+          final office = (p['officeRoom'] ?? p['oficina'] ?? '').toString();
+          final title = (p['title'] ?? p['nombre'] ?? '').toString();
+          final location = (p['locationName'] ?? '').toString();
+
+          featureList.add(Feature(
+            id: p['id']?.toString() ?? 'prof-${title.hashCode}',
+            placeType: const ['profesor', 'oficina'],
+            text: office.isNotEmpty ? '$title ($office)' : title,
+            placeName: [
+              title,
+              if (office.isNotEmpty) office,
+              if (location.isNotEmpty) location,
+              'Profesor: $title',
+              if (office.isNotEmpty) 'Oficina: $office',
+            ],
+            center: center,
+            facultad: p['faculty']?.toString() ?? p['facultad']?.toString(),
+          ));
+        }
+      } catch (_) {}
+
+      return featureList;
     } catch (error) {
       throw Exception('Error al cargar lugares desde la API: $error');
     }

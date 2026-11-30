@@ -185,26 +185,84 @@ app.get('/api/services/:campus', async (req, res) => {
   }
 });
 
+// Datos por defecto de profesores (respaldo / auto-seed)
+const DEFAULT_PROFESSORS = [
+  {
+    id: "prof-alicia-segura-face",
+    title: "Alicia Segura",
+    description: "Académica de la Facultad de Ciencias Empresariales (FACE). Atención de estudiantes y consultas de asignatura.",
+    category: "profesores",
+    locationName: "2° Piso, Edificio Facultad de Ciencias Empresariales (FACE)",
+    center: [-73.0125, -36.8220],
+    faculty: "Facultad de Ciencias Empresariales",
+    department: "Ciencias de la Computación y de la Información / FACE",
+    officeRoom: "Oficina FACE-204",
+    email: "asegura@ubiobio.cl",
+    officeHours: "Martes y Jueves 15:00 - 17:00",
+    matchKeywords: ["ing iii", "ing", "software", "computac", "s101"]
+  },
+  {
+    id: "prof-diego-salazar-face",
+    title: "Diego Salazar Jara",
+    description: "Académico de la Facultad de Ciencias Empresariales (FACE). Tutorías de proyectos de desarrollo y sistemas.",
+    category: "profesores",
+    locationName: "2° Piso, Edificio Facultad de Ciencias Empresariales (FACE)",
+    center: [-73.0125, -36.8220],
+    faculty: "Facultad de Ciencias Empresariales",
+    department: "Sistemas de Información",
+    officeRoom: "Oficina FACE-208",
+    email: "dsalazar@ubiobio.cl",
+    officeHours: "Miércoles 14:30 - 16:30",
+    matchKeywords: ["ir", "requerim", "sistemas", "redes", "a103"]
+  },
+  {
+    id: "prof-andrea-castillo-face",
+    title: "Andrea Castillo Vera",
+    description: "Docente del área de Gestión Empresarial y Administración. Orientación académica y revisión de evaluaciones.",
+    category: "profesores",
+    locationName: "1° Piso, Edificio Facultad de Ciencias Empresariales (FACE)",
+    center: [-73.0125, -36.8220],
+    faculty: "Facultad de Ciencias Empresariales",
+    department: "Gestión Empresarial",
+    officeRoom: "Oficina FACE-105",
+    email: "acastillo@ubiobio.cl",
+    officeHours: "Lunes y Jueves 10:00 - 12:00",
+    matchKeywords: ["ge", "gestion", "gestión", "empresar", "s202"]
+  }
+];
+
 // Obtener profesores de Concepción (profesores_ccp)
 app.get('/api/professors/ccp', async (req, res) => {
   try {
-    const professors = await Professor.find();
+    let professors = await Professor.find();
+    if (!professors || professors.length === 0) {
+      console.log('>>> [profesores_ccp] Colección vacía o nueva. Sembrando profesores por defecto...');
+      try {
+        await Professor.insertMany(DEFAULT_PROFESSORS);
+        professors = await Professor.find();
+      } catch (_) {
+        professors = DEFAULT_PROFESSORS;
+      }
+    }
     console.log(`>>> [GET /api/professors/ccp] Profesores encontrados: ${professors.length}`);
     res.json(professors);
   } catch (err) {
     console.error('>>> Error en /api/professors/ccp:', err);
-    res.status(500).json({ error: err.message });
+    res.json(DEFAULT_PROFESSORS);
   }
 });
 
 app.get('/api/professors/:campus', async (req, res) => {
   try {
-    const professors = await Professor.find();
+    let professors = await Professor.find();
+    if (!professors || professors.length === 0) {
+      professors = DEFAULT_PROFESSORS;
+    }
     console.log(`>>> [GET /api/professors/${req.params.campus}] Profesores encontrados: ${professors.length}`);
     res.json(professors);
   } catch (err) {
     console.error(`>>> Error en /api/professors/${req.params.campus}:`, err);
-    res.status(500).json({ error: err.message });
+    res.json(DEFAULT_PROFESSORS);
   }
 });
 
@@ -259,8 +317,71 @@ app.get('/api/schedules/:uid', async (req, res) => {
     });
 
     if (schedule && schedule.classes) {
-      console.log(`>>> [GET /api/schedules/:uid] Horario encontrado con ${schedule.classes.length} clases.`);
-      res.json(schedule.classes);
+      let enrichedClasses = schedule.classes;
+      try {
+        let professorsList = await Professor.find().lean();
+        if (!professorsList || professorsList.length === 0) {
+          professorsList = DEFAULT_PROFESSORS;
+        }
+
+        enrichedClasses = schedule.classes.map(c => {
+          const classObj = c.toObject ? c.toObject() : { ...c };
+          const profQuery = (classObj.professor || classObj.profesor || classObj.docente || '').toLowerCase().trim();
+          const subjQuery = (classObj.subject || classObj.asignatura || classObj.ramo || '').toLowerCase().trim();
+          const codeQuery = (classObj.code || classObj.codigo || '').toLowerCase().trim();
+
+          let matchedProf = null;
+
+          // 1. Coincidencia por nombre de profesor si ya viene en la clase
+          if (profQuery) {
+            matchedProf = professorsList.find(p => {
+              const pTitle = (p.title || p.nombre || '').toLowerCase().trim();
+              return pTitle && (pTitle.includes(profQuery) || profQuery.includes(pTitle));
+            });
+          }
+
+          // 2. Coincidencia por asignatura o código (ej: GE -> Andrea Castillo, ING III -> Alicia Segura, IR -> Diego Salazar)
+          if (!matchedProf) {
+            matchedProf = professorsList.find(p => {
+              const keywords = p.matchKeywords || [];
+              const dep = (p.department || '').toLowerCase();
+              const desc = (p.description || '').toLowerCase();
+
+              const matchesKeywords = keywords.some(k =>
+                subjQuery.includes(k) || codeQuery.includes(k) || k.includes(subjQuery)
+              );
+              const matchesDep = (subjQuery.length > 2 && dep.includes(subjQuery)) || (subjQuery.length > 2 && desc.includes(subjQuery));
+
+              return matchesKeywords || matchesDep;
+            });
+          }
+
+          if (matchedProf) {
+            classObj.professor = classObj.professor || matchedProf.title;
+            classObj.professorOffice = classObj.professorOffice || classObj.officeRoom || matchedProf.officeRoom || matchedProf.oficina;
+            classObj.officeRoom = classObj.officeRoom || classObj.professorOffice || matchedProf.officeRoom;
+            classObj.professorEmail = classObj.professorEmail || matchedProf.email;
+            classObj.professorHours = classObj.professorHours || matchedProf.officeHours;
+            classObj.faculty = classObj.faculty || matchedProf.faculty;
+            classObj.department = classObj.department || matchedProf.department;
+            classObj.locationName = classObj.locationName || matchedProf.locationName;
+          } else {
+            if (!classObj.professorOffice && classObj.officeRoom) {
+              classObj.professorOffice = classObj.officeRoom;
+            }
+            if (!classObj.officeRoom && classObj.professorOffice) {
+              classObj.officeRoom = classObj.professorOffice;
+            }
+          }
+
+          return classObj;
+        });
+      } catch (errEnrich) {
+        console.warn('>>> Advertencia al enriquecer profesores:', errEnrich.message);
+      }
+
+      console.log(`>>> [GET /api/schedules/:uid] Horario encontrado con ${enrichedClasses.length} clases.`);
+      res.json(enrichedClasses);
     } else {
       console.log(`>>> [GET /api/schedules/:uid] No se encontró horario en la base de datos.`);
       res.json([]);
