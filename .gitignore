@@ -49,4 +49,5 @@ app.*.map.json
 # Backend node_modules y variables de entorno
 Backend/node_modules/
 Backend/.env
+Backend/**/.env
 environments/.env
